@@ -1,0 +1,48 @@
+name: Packer Validate
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+
+permissions: {}
+
+jobs:
+  validate:
+    name: Format and Validate
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Setup Packer
+        uses: hashicorp/setup-packer@ce93c3c08a6c2ff2275bf4b54ff0d9a75f6c9789 # v3.4.0
+
+      - name: Validate release metadata and updater script
+        run: |
+          python3 -m py_compile scripts/update-ubuntu-releases.py
+          python3 -c '
+          import json, re
+          data = json.load(open("ubuntu/releases.json", encoding="utf-8"))
+          for ch in ("lts", "latest"):
+              entry = data[ch]
+              for key in ("version", "series", "codename", "name", "iso_url", "iso_checksum"):
+                  assert entry.get(key), f"Missing {ch}.{key}"
+              assert entry["iso_url"].startswith("https://releases.ubuntu.com/"), f"Unexpected URL in {ch}"
+              assert re.fullmatch(r"sha256:[0-9a-f]{64}", entry["iso_checksum"]), f"Invalid checksum in {ch}"
+          print("ubuntu/releases.json OK:", data["lts"]["version"], "(LTS),", data["latest"]["version"], "(latest)")
+          '
+
+      - name: Check Packer formatting
+        run: packer fmt -check -diff -recursive .
+
+      - name: Initialize Packer plugins
+        run: packer init ubuntu/
+
+      - name: Validate Ubuntu template
+        run: packer validate -var-file=variables.example.pkrvars.hcl ubuntu/
