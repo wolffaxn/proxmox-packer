@@ -1,3 +1,6 @@
 .direnv
 result
+scripts/__pycache__
 ubuntu/output
+*.pkrvars.hcl
+!*.example.pkrvars.hcl

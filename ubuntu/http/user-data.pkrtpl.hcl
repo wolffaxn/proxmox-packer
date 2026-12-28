@@ -5,7 +5,7 @@ autoinstall:
     layout: us
   locale: en_US
   refresh-installer:
-      update: false
+    update: false
   ssh:
     install-server: true
     allow-pw: true
@@ -22,12 +22,14 @@ autoinstall:
     timezone: Europe/Berlin
     ssh_pwauth: true
     users:
-      - name: admin
+      - name: ${ssh_username}
         groups: [adm, sudo]
-        lock-passwd: false
+        lock_passwd: false
         sudo: ALL=(ALL) NOPASSWD:ALL
         shell: /bin/bash
-        passwd: $6$230i923r23ik0fk2$PaSk5DInBxW8gB0NP5OhQl7ZEzu0Wwi6JSTgUyf5F9XChpY4KMZ/WX2nNFKwK.BqpRejhrY8iyPYY8Gg0HSDV/
+        passwd: "${ssh_password_hash}"%{ if ssh_public_key != "" }
+        ssh_authorized_keys:
+          - ${ssh_public_key}%{ endif }
   packages:
     - qemu-guest-agent
     - sudo
