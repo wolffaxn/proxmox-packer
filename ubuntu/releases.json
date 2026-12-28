@@ -1,0 +1,18 @@
+{
+  "lts": {
+    "version": "26.04.1",
+    "series": "26.04",
+    "codename": "resolute",
+    "name": "Resolute Raccoon",
+    "iso_url": "https://releases.ubuntu.com/26.04/ubuntu-26.04.1-live-server-amd64.iso",
+    "iso_checksum": "sha256:cc8a95cde20f6ced61a322420de00f10cc3c90ced545daa46cb9c1a117f1d927"
+  },
+  "latest": {
+    "version": "26.10",
+    "series": "26.10",
+    "codename": "stonking",
+    "name": "Stonking Stingray",
+    "iso_url": "https://releases.ubuntu.com/26.10/ubuntu-26.10-live-server-amd64.iso",
+    "iso_checksum": "sha256:c8e9d797f718404bdb1e282f8466fe6f5f2e9f03c814bdf11b31326d45200929"
+  }
+}
