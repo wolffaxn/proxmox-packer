@@ -2,9 +2,14 @@
 
 [![GitHub last commit (branch)](https://img.shields.io/github/last-commit/wolffaxn/proxmox-packer/main.svg)](https://github.com/wolffaxn/proxmox-packer)
 
-Build cloud-init enabled Ubuntu VM templates on Proxmox VE using HashiCorp Packer.
+Build cloud-init enabled Ubuntu and Debian VM templates on Proxmox VE using HashiCorp Packer.
 
-This repository tracks and builds both the **latest Ubuntu LTS** release and the **latest Ubuntu non-LTS** release from a single shared template (`ubuntu/packer.pkr.hcl`) backed by `ubuntu/releases.json`. Proxmox VE downloads the official Ubuntu Server ISOs directly (`iso_download_pve = true`) and verifies them against their published SHA-256 checksums.
+This repository tracks and builds:
+
+- **Ubuntu** (`ubuntu/`): latest **LTS** and latest **non-LTS** Server releases backed by [ubuntu/releases.json](ubuntu/releases.json)
+- **Debian** (`debian/`): current **stable** and **testing** (weekly `netinst`) releases backed by [debian/releases.json](debian/releases.json)
+
+Proxmox VE downloads the official ISOs directly (`iso_download_pve = true`) and verifies them against their published SHA-256 checksums.
 
 ## Prerequisites
 
@@ -19,11 +24,11 @@ On a NixOS VM (or any system with Nix flakes enabled), enter the development she
 nix develop
 ```
 
-> Note: When running `packer build` from a NixOS VM with `networking.firewall.enable = true`, allow incoming TCP traffic from your Proxmox VM network on Packer's HTTP server port range (`8000-9000`) so Ubuntu autoinstall can fetch `/user-data` and `/meta-data`.
+> Note: When running `packer build` from a NixOS VM with `networking.firewall.enable = true`, allow incoming TCP traffic from your Proxmox VM network on Packer's HTTP server port range (`8000-9000`) so Ubuntu autoinstall and Debian preseed can fetch their installer configs.
 
 ## Usage
 
-1. Copy the example variables file and fill in your Proxmox and build credentials (`*.pkrvars.hcl` files are gitignored):
+1. Copy the example variables file and fill in your Proxmox and build credentials (`*.pkrvars.hcl` files are gitignored; the same file works for both `ubuntu/` and `debian/`):
 
    ```sh
    cp variables.example.pkrvars.hcl variables.pkrvars.hcl
@@ -35,15 +40,17 @@ nix develop
    openssl passwd -6
    ```
 
-3. Initialize plugins and validate the template:
+3. Initialize plugins and validate the templates:
 
    ```sh
    packer init ubuntu/
+   packer init debian/
    packer fmt -check -diff -recursive .
    packer validate -var-file=variables.pkrvars.hcl ubuntu/
+   packer validate -var-file=variables.pkrvars.hcl debian/
    ```
 
-4. Build both templates (latest LTS + latest non-LTS), or target a single release channel:
+4. Build Ubuntu templates (latest LTS + latest non-LTS) or target a single channel:
 
    ```sh
    # Build both latest LTS and latest non-LTS templates
@@ -56,17 +63,37 @@ nix develop
    packer build -only=ubuntu.proxmox-iso.latest -var-file=variables.pkrvars.hcl ubuntu/
    ```
 
-## Keeping Ubuntu Releases Up to Date
+5. Build Debian templates (current stable + testing) or target a single channel:
 
-Release versions, ISO URLs, and SHA-256 checksums are stored centrally in [ubuntu/releases.json](ubuntu/releases.json).
+   ```sh
+   # Build both Debian stable and Debian testing templates
+   packer build -var-file=variables.pkrvars.hcl debian/
 
-- **Automated updates:** `.github/workflows/update-ubuntu-releases.yml` runs weekly (and via manual `workflow_dispatch`), queries Canonical's official release metadata (`changelogs.ubuntu.com/meta-release` and `releases.ubuntu.com/<series>/SHA256SUMS`), validates the updated Packer template, and opens a pull request whenever a new LTS point release or non-LTS release is published.
-  > Note: In GitHub repository settings (`Settings → Actions → General → Workflow permissions`), enable **Allow GitHub Actions to create and approve pull requests** so the workflow can open PRs using `GITHUB_TOKEN`.
+   # Build only the current Debian stable template
+   packer build -only=debian.proxmox-iso.stable -var-file=variables.pkrvars.hcl debian/
+
+   # Build only the Debian testing template
+   packer build -only=debian.proxmox-iso.testing -var-file=variables.pkrvars.hcl debian/
+   ```
+
+## Keeping Releases Up to Date
+
+Release versions, ISO URLs, and SHA-256 checksums are stored centrally in [ubuntu/releases.json](ubuntu/releases.json) and [debian/releases.json](debian/releases.json).
+
+- **Automated updates:**
+  - `.github/workflows/update-ubuntu-releases.yml` runs weekly (and via `workflow_dispatch`), queries Canonical's official release metadata (`changelogs.ubuntu.com/meta-release` and `releases.ubuntu.com/<series>/SHA256SUMS`), validates the template, and opens a PR on changes.
+  - `.github/workflows/update-debian-releases.yml` runs weekly (and via `workflow_dispatch`), queries Debian's official `Release` metadata (`deb.debian.org/debian/dists/{stable,testing}/Release`) and `cdimage.debian.org` `SHA256SUMS`, validates the template, and opens a PR on changes.
+  > Note: In GitHub repository settings (`Settings → Actions → General → Workflow permissions`), enable **Allow GitHub Actions to create and approve pull requests** so the workflows can open PRs using `GITHUB_TOKEN`.
 - **Manual check / update:**
 
   ```sh
+  # Ubuntu
   python3 scripts/update-ubuntu-releases.py --check
   python3 scripts/update-ubuntu-releases.py
+
+  # Debian
+  python3 scripts/update-debian-releases.py --check
+  python3 scripts/update-debian-releases.py
   ```
 
 ## License

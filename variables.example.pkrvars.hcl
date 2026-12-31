@@ -1,6 +1,6 @@
 # Copy this file to variables.pkrvars.hcl and fill in your environment values.
 # Real *.pkrvars.hcl files are gitignored to avoid committing credentials.
-# Ubuntu LTS and non-LTS versions/ISOs are managed centrally in ubuntu/releases.json.
+# OS versions and ISOs are managed centrally in ubuntu/releases.json and debian/releases.json.
 
 proxmox_url                      = "https://192.168.0.100:8006/api2/json"
 proxmox_node                     = "pve01"
@@ -11,7 +11,8 @@ proxmox_storage_pool             = "local-ssd"
 proxmox_iso_storage_pool         = "local"
 proxmox_disk_format              = "raw"
 
-template_name_prefix = "ubuntu"
+# Optional override (defaults to "ubuntu" in ubuntu/ and "debian" in debian/)
+# template_name_prefix = "ubuntu"
 
 # Temporary build credentials (password is locked during template cleanup)
 # Generate ssh_password_hash with: openssl passwd -6
