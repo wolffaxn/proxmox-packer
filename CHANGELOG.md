@@ -7,6 +7,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-31
+
+### Added
+
+- Debian Packer HCL2 template (`debian/packer.pkr.hcl`) with separate `stable` and `testing` `proxmox-iso` sources in a shared `debian` build.
+- Central Debian release metadata (`debian/releases.json`) tracking Debian stable (`13.8.0` Trixie) and weekly testing (`forky`) `netinst` ISOs with direct Proxmox downloads (`iso_download_pve = true`) and verified SHA-256 checksums.
+- Parameterized Debian preseed template (`debian/http/preseed.cfg.pkrtpl.hcl`) with a swapless single-partition layout (`cloud-init`, `cloud-guest-utils`, `qemu-guest-agent`), Proxmox VE cloud-init datasource config (`debian/files/99-pve.cfg`), and template cleanup/hardening provisioners.
+- Stdlib Python 3 Debian release updater (`scripts/update-debian-releases.py`) and weekly GitHub Actions workflow (`.github/workflows/update-debian-releases.yml`) opening automated update PRs for `debian/releases.json`.
+
+### Changed
+
+- Left `template_name_prefix` commented out in `variables.example.pkrvars.hcl` so the shared variable file works across both `ubuntu/` and `debian/` using each template's default prefix.
+- Extended `.github/workflows/packer-validate.yml` to validate both Ubuntu and Debian Packer templates, release JSON files, and updater scripts.
+- Updated `.gitignore` to ignore `debian/output` and Python bytecode (`__pycache__/`, `*.py[cod]`), and documented Debian workflows in `README.md` and `AGENTS.md`.
+
 ## [0.1.0] - 2026-01-29
 
 ### Added
@@ -24,5 +39,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Provisioning cleanup locks the temporary build user's password, removes installer cloud-init/netplan/SSH password-auth configs and temporary `NOPASSWD` sudoers rules, removes SSH host keys, resets `/etc/machine-id`, and runs `cloud-init clean --logs`.
 - Hardened GitHub Actions workflows with least-privilege `permissions`, `persist-credentials: false`, actions pinned to 40-character commit SHAs, and a 7-day Dependabot cooldown.
 
-[Unreleased]: https://github.com/wolffaxn/proxmox-packer/compare/v0.1.0...HEAD
+[Unreleased]: https://github.com/wolffaxn/proxmox-packer/compare/v0.2.0...HEAD
+[0.2.0]: https://github.com/wolffaxn/proxmox-packer/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/wolffaxn/proxmox-packer/releases/tag/v0.1.0
