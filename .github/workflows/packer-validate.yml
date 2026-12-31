@@ -23,26 +23,37 @@ jobs:
       - name: Setup Packer
         uses: hashicorp/setup-packer@ce93c3c08a6c2ff2275bf4b54ff0d9a75f6c9789 # v3.4.0
 
-      - name: Validate release metadata and updater script
+      - name: Validate release metadata and updater scripts
         run: |
-          python3 -m py_compile scripts/update-ubuntu-releases.py
+          python3 -m py_compile scripts/update-ubuntu-releases.py scripts/update-debian-releases.py
           python3 -c '
           import json, re
-          data = json.load(open("ubuntu/releases.json", encoding="utf-8"))
-          for ch in ("lts", "latest"):
-              entry = data[ch]
-              for key in ("version", "series", "codename", "name", "iso_url", "iso_checksum"):
-                  assert entry.get(key), f"Missing {ch}.{key}"
-              assert entry["iso_url"].startswith("https://releases.ubuntu.com/"), f"Unexpected URL in {ch}"
-              assert re.fullmatch(r"sha256:[0-9a-f]{64}", entry["iso_checksum"]), f"Invalid checksum in {ch}"
-          print("ubuntu/releases.json OK:", data["lts"]["version"], "(LTS),", data["latest"]["version"], "(latest)")
+
+          checks = [
+              ("ubuntu/releases.json", ("lts", "latest"), "https://releases.ubuntu.com/"),
+              ("debian/releases.json", ("stable", "testing"), "https://cdimage.debian.org/"),
+          ]
+          for path, channels, url_prefix in checks:
+              data = json.load(open(path, encoding="utf-8"))
+              for ch in channels:
+                  entry = data[ch]
+                  for key in ("version", "series", "codename", "name", "iso_url", "iso_checksum"):
+                      assert entry.get(key), f"Missing {path}:{ch}.{key}"
+                  assert entry["iso_url"].startswith(url_prefix), f"Unexpected URL in {path}:{ch}"
+                  assert re.fullmatch(r"sha256:[0-9a-f]{64}", entry["iso_checksum"]), f"Invalid checksum in {path}:{ch}"
+              summary = ", ".join(f"{ch}={data[ch]['version']} ({data[ch]['codename']})" for ch in channels)
+              print(f"{path} OK: {summary}")
           '
 
       - name: Check Packer formatting
         run: packer fmt -check -diff -recursive .
 
       - name: Initialize Packer plugins
-        run: packer init ubuntu/
+        run: |
+          packer init ubuntu/
+          packer init debian/
 
-      - name: Validate Ubuntu template
-        run: packer validate -var-file=variables.example.pkrvars.hcl ubuntu/
+      - name: Validate Ubuntu and Debian templates
+        run: |
+          packer validate -var-file=variables.example.pkrvars.hcl ubuntu/
+          packer validate -var-file=variables.example.pkrvars.hcl debian/
